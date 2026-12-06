@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eee8df">
+<title>Planly</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#f7f5f1;--paper:#fffefa;--ink:#292824;--muted:#858078;--line:#e9e4dc;--accent:#756b5e;--soft:#eee8df;--green:#617b68;--red:#a45f58}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:850px;margin:auto;padding:22px 16px 60px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.brand{font-size:28px;font-weight:800;letter-spacing:-1px}.brand span{color:var(--accent)}.tag{font-size:12px;color:var(--muted)}
+h1{font-size:25px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 20px;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}.stat,.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:15px}
+.stat b{display:block;font-size:23px}.stat small{color:var(--muted)}
+.panel{margin-bottom:16px}.panel h2{font-size:16px;margin:0 0 13px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+input,select,textarea,button{font:inherit}input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fffefa;color:var(--ink);min-width:0}
+button{border:0;border-radius:12px;padding:12px 16px;background:var(--accent);color:white;font-weight:650;cursor:pointer}
+button.secondary{background:var(--soft);color:var(--ink)}button.small{padding:7px 10px;font-size:12px}
+.full{grid-column:1/-1}.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.filters button{background:var(--soft);color:var(--ink);font-size:13px}.filters button.active{background:var(--accent);color:white}
+.task{display:flex;gap:11px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}.task:last-child{border-bottom:0}
+.task input[type=checkbox]{width:19px;height:19px;accent-color:var(--green)}
+.taskmain{flex:1;min-width:0}.taskname{font-weight:650;overflow-wrap:anywhere}.meta{font-size:12px;color:var(--muted);margin-top:4px}
+.done .taskname{text-decoration:line-through;color:#999}.pill{font-size:11px;background:var(--soft);padding:4px 8px;border-radius:20px;color:var(--accent)}
+.actions{display:flex;gap:5px}.empty{text-align:center;color:var(--muted);padding:25px 8px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:25px}
+@media(max-width:560px){.formgrid{grid-template-columns:1fr}.stats{gap:7px}.stat{padding:12px}.stat b{font-size:20px}.task{align-items:flex-start}.actions{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div><div class="brand">Plan<span>ly</span></div><div class="tag">خطط يومك… وخلّي إنجازك أوضح</div></div><button class="secondary small" id="notifyBtn">تفعيل التنبيهات</button></header>
+<h1>أهلاً بيك 👋</h1><p class="sub" id="today"></p>
+<section class="stats">
+<div class="stat"><b id="total">0</b><small>كل المهام</small></div>
+<div class="stat"><b id="remaining">0</b><small>متبقية</small></div>
+<div class="stat"><b id="completed">0</b><small>مكتملة</small></div>
+</section>
+<section class="panel">
+<h2>＋ أضف مهمة جديدة</h2>
+<form id="taskForm" class="formgrid">
+<input id="taskTitle" class="full" placeholder="اكتب المهمة..." required maxlength="100">
+<select id="category"><option>شخصي</option><option>شغل</option><option>دراسة</option><option>البيت</option><option>تسوق</option><option>صحة ورياضة</option><option>أخرى</option></select>
+<input id="dueDate" type="date">
+<input id="dueTime" type="time">
+<select id="repeat"><option value="none">بدون تكرار</option><option value="daily">يومي</option><option value="weekly">أسبوعي</option></select>
+<button class="full" type="submit">إضافة المهمة</button>
+</form>
+</section>
+<section class="panel">
+<h2>مهامي</h2>
+<div class="filters" id="filters">
+<button class="active" data-filter="all">الكل</button><button data-filter="today">اليوم</button><button data-filter="pending">المتبقية</button><button data-filter="done">المكتملة</button>
+</div>
+<div id="tasks"></div>
+</section>
+<footer>Planly · مساحة هادئة لتنظيم كل يوم</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let tasks=JSON.parse(localStorage.getItem('planly-tasks')||'[]'), filter='all';
+const today=new Date(); $('today').textContent=today.toLocaleDateString('ar-EG',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+$('dueDate').value=new Date().toISOString().slice(0,10);
+function save(){localStorage.setItem('planly-tasks',JSON.stringify(tasks));render()}
+function render(){
+ const done=tasks.filter(t=>t.done).length;
+ $('total').textContent=tasks.length;$('completed').textContent=done;$('remaining').textContent=tasks.length-done;
+ let list=tasks.filter(t=>filter==='all'||(filter==='today'&&t.date===new Date().toISOString().slice(0,10))||(filter==='pending'&&!t.done)||(filter==='done'&&t.done));
+ list.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'').localeCompare(b.time||''));
+ $('tasks').innerHTML=list.length?'':'<div class="empty">مفيش مهام هنا حاليًا ✨</div>';
+ list.forEach(t=>{
+ const row=document.createElement('div');row.className='task'+(t.done?' done':'');
+ const check=document.createElement('input');check.type='checkbox';check.checked=t.done;check.onchange=()=>{t.done=check.checked;save()};
+ const main=document.createElement('div');main.className='taskmain';
+ const name=document.createElement('div');name.className='taskname';name.textContent=t.title;
+ const meta=document.createElement('div');meta.className='meta';meta.textContent=[t.category,t.date||'بدون تاريخ',t.time,t.repeat==='daily'?'يتكرر يوميًا':t.repeat==='weekly'?'يتكرر أسبوعيًا':''].filter(Boolean).join(' · ');
+ main.append(name,meta);
+ const del=document.createElement('button');del.className='secondary small';del.textContent='حذف';del.onclick=()=>{if(confirm('تحذف المهمة؟')){tasks=tasks.filter(x=>x.id!==t.id);save()}};
+ row.append(check,main,del);$('tasks').append(row);
+ });
+}
+$('taskForm').onsubmit=e=>{e.preventDefault();tasks.push({id:Date.now(),title:$('taskTitle').value.trim(),category:$('category').value,date:$('dueDate').value,time:$('dueTime').value,repeat:$('repeat').value,done:false});$('taskTitle').value='';$('dueTime').value='';save()};
+$('filters').onclick=e=>{if(e.target.dataset.filter){filter=e.target.dataset.filter;[...$('filters').children].forEach(b=>b.classList.toggle('active',b===e.target));render()}};
+$('notifyBtn').onclick=async()=>{if(!('Notification'in window)){alert('المتصفح لا يدعم التنبيهات');return}let p=await Notification.requestPermission();alert(p==='granted'?'تم السماح بالتنبيهات. افتح التطبيق لمتابعة التذكيرات.':'لم يتم السماح بالتنبيهات')};
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+render();
+</script>
+</body></html>
