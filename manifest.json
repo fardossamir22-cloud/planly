@@ -7,5 +7,17 @@
   "display": "standalone",
   "background_color": "#f7f5f1",
   "theme_color": "#eee8df",
-  "description": "تطبيق بسيط لتنظيم المهام اليومية"
+  "description": "تطبيق بسيط لتنظيم المهام اليومية",
+  "icons": [
+    {
+      "src": "./planly-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./planly-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }
